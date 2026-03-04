@@ -14,7 +14,8 @@ load_dotenv()
 # CONFIGURATION
 # ==============================================================================
 TOKEN = os.getenv("TOKEN")
-SUPPORT_ROLE_NAME = os.getenv("SUPPORT_ROLE_NAME", "Support")
+SUPPORT_ROLE_IDS_STR = os.getenv("SUPPORT_ROLE_IDS", "1477784327956856957,1477784326656622652,1477784325360717896")
+SUPPORT_ROLE_IDS = [int(x.strip()) for x in SUPPORT_ROLE_IDS_STR.split(",") if x.strip().isdigit()]
 TICKET_CATEGORY_NAME = os.getenv("TICKET_CATEGORY_NAME", "Tickets")
 LOGS_CATEGORY_NAME = os.getenv("LOGS_CATEGORY_NAME", "Ticket-Logs")
 TICKET_PANEL_CHANNEL_ID = int(os.getenv("TICKET_PANEL_CHANNEL_ID", "0"))
@@ -186,13 +187,14 @@ class TicketLauncherView(discord.ui.View):
                 )
             }
             
-            # Add support role
-            support_role = utils.get(interaction.guild.roles, name=SUPPORT_ROLE_NAME)
-            if support_role:
-                overwrites[support_role] = discord.PermissionOverwrite(
-                    read_messages=True, send_messages=True, 
-                    manage_messages=True
-                )
+            # Add support roles
+            for role_id in SUPPORT_ROLE_IDS:
+                role = interaction.guild.get_role(role_id)
+                if role:
+                    overwrites[role] = discord.PermissionOverwrite(
+                        read_messages=True, send_messages=True, 
+                        manage_messages=True
+                    )
 
             # Ticket Numbering
             existing_ticket_nums = []
@@ -240,8 +242,10 @@ class TicketLauncherView(discord.ui.View):
             embed.set_footer(text="Ticket System")
 
             mention_text = f"{interaction.user.mention}"
-            if support_role:
-                mention_text += f" | {support_role.mention}"
+            for role_id in SUPPORT_ROLE_IDS:
+                role = interaction.guild.get_role(role_id)
+                if role:
+                    mention_text += f" | {role.mention}"
 
             await channel.send(
                 content=mention_text, 
@@ -327,8 +331,13 @@ class TicketControlsView(discord.ui.View):
         emoji="🔔"
     )
     async def notify_callback(self, interaction: discord.Interaction, button: discord.ui.Button):
-        support_role = utils.get(interaction.guild.roles, name=SUPPORT_ROLE_NAME)
-        role_mention = support_role.mention if support_role else "Staff"
+        mentions = []
+        for role_id in SUPPORT_ROLE_IDS:
+            role = interaction.guild.get_role(role_id)
+            if role:
+                mentions.append(role.mention)
+                
+        role_mention = " ".join(mentions) if mentions else "Staff"
         await interaction.channel.send(
             f"🔔 {interaction.user.mention} يطلب المساعدة! {role_mention}"
         )
@@ -510,12 +519,13 @@ class CloseConfirmView(discord.ui.View):
                 )
             }
             
-            # Support role can still view logs
-            support_role = utils.get(guild.roles, name=SUPPORT_ROLE_NAME)
-            if support_role:
-                overwrites[support_role] = discord.PermissionOverwrite(
-                    read_messages=True, send_messages=False
-                )
+            # Support roles can still view logs
+            for role_id in SUPPORT_ROLE_IDS:
+                role = guild.get_role(role_id)
+                if role:
+                    overwrites[role] = discord.PermissionOverwrite(
+                        read_messages=True, send_messages=False
+                    )
 
             # Ticket owner is not added to overwrites, so they lose access
 
