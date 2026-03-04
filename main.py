@@ -197,7 +197,7 @@ class TicketLauncherView(discord.ui.View):
             # Ticket Numbering
             existing_ticket_nums = []
             for c in text_channels:
-                if c.name.startswith("ticket-"):
+                if c.name.startswith("ticket-") or c.name.startswith("closed-"):
                     parts = c.name.split("-")
                     if len(parts) >= 2 and parts[1].isdigit():
                         existing_ticket_nums.append(int(parts[1]))
@@ -517,11 +517,7 @@ class CloseConfirmView(discord.ui.View):
                     read_messages=True, send_messages=False
                 )
 
-            # If ticket owner exists, let them view but not send
-            if ticket_owner:
-                overwrites[ticket_owner] = discord.PermissionOverwrite(
-                    read_messages=True, send_messages=False
-                )
+            # Ticket owner is not added to overwrites, so they lose access
 
             await asyncio.sleep(2)
 
