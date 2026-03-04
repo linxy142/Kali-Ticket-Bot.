@@ -704,6 +704,78 @@ async def remove_user(interaction: discord.Interaction, user: discord.Member):
     )
 
 
+class AdView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+        self.add_item(discord.ui.Button(
+            label="دخول السيرفر | Join Server", 
+            style=discord.ButtonStyle.link, 
+            url="https://discord.gg/efNerHD4", 
+            emoji="🔗"
+        ))
+
+@bot.tree.command(name="send_ad", description="إرسال إعلان المتجر إلى الروم المخصص")
+@app_commands.checks.has_permissions(administrator=True)
+async def send_ad(interaction: discord.Interaction):
+    # Defer to avoid timeout
+    await interaction.response.defer(ephemeral=True)
+    
+    # الهدف هو هذا الروم تحديداً حسب طلبك
+    target_channel = interaction.guild.get_channel(1477784414762176657)
+    if not target_channel:
+        target_channel = interaction.channel # احتياطيا لو الروم اتمسح
+        
+    embed = discord.Embed(
+        title="**من نكون؟ 💼**",
+        description=(
+            "نحن متجر **Kali** ، متجر متخصص في عالم الفايف إم والأدوات العامة في برنامج الدسكورد 🎮\n"
+            "نوفر لك كل ما تحتاجه لبناء وتطوير سيرفرك (فايف ام, دسكورد) بأعلى جودة وأقل الأسعار 🔥\n\n"
+            "**خدماتنا تشمل :**\n"
+            "🧩 ملفات فايف إم جاهزة لتشغيل سيرفرك بدون أي مشاكل\n"
+            "🛠️ ادوات لتعديل الحقوق ونسخ الدسكوردات وغيره...\n"
+            "🎨 تعديل ألوان الملفات وتخصيصها حسب رغبتك\n"
+            "🔁 نسخ كاملة للسيرفرات الدسكورد\n"
+            "💻 خدمات برمجية\n"
+            "🔑 بوتات وبرمجيات بجميع الانواع\n"
+            "🎁 صنع سكربتات من الصفر (Custom-script)\n\n"
+            "**وش يميزنا عن غيرنا؟ 💎**\n"
+            "💰 جودة عالية بأسعار رمزية\n"
+            "⏰ دعم فني متواصل 24 ساعة\n"
+            "💬 رد سريع جدًا خلال أقل من 10 دقائق\n\n"
+            "مع متجر **Kali store** ، الجودة والسعر الممتاز يجتمعان في مكان واحد 💙\n"
+            "**# لاتسئل ولاتدور ادخل وجرب**\n\n"
+        ),
+        color=EMBED_COLOR_STORE
+    )
+    
+    # Try to add the banner image
+    banner_file = None
+    if os.path.exists("banner.png"):
+        banner_file = discord.File("banner.png", filename="banner.png")
+        embed.set_image(url="attachment://banner.png")
+    
+    embed.set_footer(text="Kali Store")
+
+    try:
+        content = "||@everyone||"
+        if banner_file:
+            await target_channel.send(content=content, file=banner_file, embed=embed, view=AdView())
+        else:
+            await target_channel.send(content=content, embed=embed, view=AdView())
+            
+        await interaction.followup.send(
+            f"✅ تم إرسال الإعلان إلى {target_channel.mention} بنجاح!", 
+            ephemeral=True
+        )
+    except Exception as e:
+        print(f"Error sending ad: {e}")
+        try:
+            await interaction.followup.send(f"❌ حدث خطأ: {e}", ephemeral=True)
+        except:
+            pass
+
+
+
 # ==============================================================================
 # RUN
 # ==============================================================================
