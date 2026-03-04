@@ -273,6 +273,11 @@ class TicketControlsView(discord.ui.View):
         emoji="🙋‍♂️"
     )
     async def claim_callback(self, interaction: discord.Interaction, button: discord.ui.Button):
+        is_staff = any(role.id in SUPPORT_ROLE_IDS for role in interaction.user.roles)
+        if not is_staff and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("❌ ليس لديك صلاحية لاستلام هذه التذكرة!", ephemeral=True)
+            return
+
         claim_key = f"claim_{interaction.channel.id}"
         if claim_key in processing_actions:
             await interaction.response.defer()
@@ -350,6 +355,11 @@ class TicketControlsView(discord.ui.View):
         emoji="⚙️"
     )
     async def manage_callback(self, interaction: discord.Interaction, button: discord.ui.Button):
+        is_staff = any(role.id in SUPPORT_ROLE_IDS for role in interaction.user.roles)
+        if not is_staff and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("❌ ليس لديك صلاحية لإدارة هذه التذكرة!", ephemeral=True)
+            return
+
         view = ManageTicketView()
         await interaction.response.send_message("اختر إجراء:", view=view, ephemeral=True)
 
@@ -679,6 +689,11 @@ async def add_user(interaction: discord.Interaction, user: discord.Member):
             ephemeral=True
         )
         return
+        
+    is_staff = any(role.id in SUPPORT_ROLE_IDS for role in interaction.user.roles)
+    if not is_staff and not interaction.user.guild_permissions.administrator:
+        await interaction.response.send_message("❌ ليس لديك صلاحية لإضافة أعضاء!", ephemeral=True)
+        return
     
     await interaction.channel.set_permissions(
         user, read_messages=True, send_messages=True
@@ -696,6 +711,11 @@ async def remove_user(interaction: discord.Interaction, user: discord.Member):
             "❌ هذا الأمر يعمل فقط داخل قناة تذكرة!", 
             ephemeral=True
         )
+        return
+
+    is_staff = any(role.id in SUPPORT_ROLE_IDS for role in interaction.user.roles)
+    if not is_staff and not interaction.user.guild_permissions.administrator:
+        await interaction.response.send_message("❌ ليس لديك صلاحية لإزالة أعضاء!", ephemeral=True)
         return
     
     await interaction.channel.set_permissions(user, overwrite=None)
